@@ -1,0 +1,2188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <script src="https://www.youtube.com/game_api/v1"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Frozen Puck Flick 3D</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #060e1d;
+      color: #f8fafc;
+      font-family: 'VarelaRound', sans-serif;
+    }
+    #game-container {
+      width: 100vw;
+      height: 100dvh;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #0f2445 0%, #060e1d 100%);
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    #ui-root {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .interactive {
+      pointer-events: auto;
+    }
+    .hidden {
+      display: none !important;
+    }
+
+    /* Loading Gate */
+    #loading-gate {
+      position: absolute;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at 50% 45%, #0d2240 0%, #050c19 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      pointer-events: auto;
+      transition: opacity 0.25s ease;
+    }
+    #loading-gate.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .loader-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: clamp(26px, 5vw, 44px);
+      letter-spacing: 2px;
+      color: #f8fafc;
+      text-shadow: 0 0 24px rgba(56, 189, 248, 0.55);
+    }
+    .loader-sub {
+      font-size: 14px;
+      color: #7dd3fc;
+      letter-spacing: 1px;
+    }
+    .loader-bar-wrap {
+      width: min(260px, 70vw);
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(15, 36, 68, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      overflow: hidden;
+    }
+    .loader-bar {
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(90deg, #0284c7, #38bdf8, #e0f2fe);
+      border-radius: 999px;
+      animation: loaderSlide 1.1s ease-in-out infinite alternate;
+    }
+    @keyframes loaderSlide {
+      from { transform: translateX(-25%); }
+      to { transform: translateX(85%); }
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      background: radial-gradient(circle at 50% 42%, rgba(5, 16, 36, 0.22) 0%, rgba(3, 8, 20, 0.68) 100%);
+      z-index: 30;
+      pointer-events: auto;
+    }
+    @keyframes panelEnter {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    @keyframes ctaSheen {
+      0% { transform: translateX(-140%) skewX(-22deg); }
+      35%, 100% { transform: translateX(260%) skewX(-22deg); }
+    }
+    .title-card {
+      position: relative;
+      width: min(636px, 94vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, rgba(10, 26, 54, 0.84) 0%, rgba(5, 13, 28, 0.92) 100%);
+      border: 1.5px solid rgba(125, 211, 252, 0.55);
+      border-top: 2px solid rgba(224, 242, 254, 0.72);
+      border-radius: 22px;
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.68),
+        0 0 36px rgba(14, 165, 233, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      padding: clamp(16px, 3vw, 26px) clamp(16px, 3.2vw, 28px);
+      text-align: center;
+      backdrop-filter: blur(16px) saturate(135%);
+      -webkit-backdrop-filter: blur(16px) saturate(135%);
+      animation: panelEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .title-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11.5px;
+      letter-spacing: 2.2px;
+      color: #e0f2fe;
+      text-transform: uppercase;
+      background: rgba(14, 165, 233, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.48);
+      border-radius: 999px;
+      padding: 4px 13px;
+      margin-bottom: 8px;
+    }
+    .title-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 8px #38bdf8;
+      animation: blinkDot 1.1s ease-in-out infinite alternate;
+    }
+    .title-main {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: clamp(28px, 5.4vw, 48px);
+      line-height: 1.04;
+      color: #f8fafc;
+      background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 58%, #7dd3fc 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 16px rgba(2, 132, 199, 0.55));
+      letter-spacing: 1.8px;
+    }
+    .title-sub {
+      font-size: 13.5px;
+      color: #cbd5e1;
+      margin-top: 6px;
+      margin-bottom: 8px;
+    }
+    .title-progress {
+      display: inline-block;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12.5px;
+      letter-spacing: 0.5px;
+      color: #fde047;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(250, 204, 21, 0.32);
+      border-radius: 999px;
+      padding: 4px 14px;
+      margin-bottom: 14px;
+    }
+
+    /* Primary & Secondary Buttons */
+    .btn {
+      position: relative;
+      overflow: hidden;
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      border: 1.5px solid rgba(125, 211, 252, 0.42);
+      border-top-color: rgba(224, 242, 254, 0.52);
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(18, 44, 82, 0.88) 0%, rgba(10, 26, 52, 0.94) 100%);
+      color: #f8fafc;
+      cursor: pointer;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease, filter 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 14px;
+      font-size: 14px;
+      letter-spacing: 0.7px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .btn:active {
+      transform: scale(0.96);
+    }
+    .btn:hover {
+      border-color: #7dd3fc;
+      background: linear-gradient(180deg, rgba(26, 62, 112, 0.95) 0%, rgba(14, 36, 70, 0.98) 100%);
+      box-shadow: 0 6px 18px rgba(14, 165, 233, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transform: translateY(-1px);
+    }
+    .btn-primary {
+      background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 62%, #0369a1 100%);
+      border-color: #bae6fd;
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+      font-size: 18px;
+      min-height: 50px;
+      width: 100%;
+    }
+    .btn-primary::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 42%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+      animation: ctaSheen 3.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .btn-primary:hover {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      box-shadow: 0 10px 28px rgba(56, 189, 248, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+    .btn-amber {
+      background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
+      border-color: #fbbf24;
+    }
+    .btn-violet {
+      background: linear-gradient(180deg, #7c3aed 0%, #4c1d95 100%);
+      border-color: #c4b5fd;
+    }
+    .btn-emerald {
+      background: linear-gradient(180deg, #059669 0%, #065f46 100%);
+      border-color: #6ee7b7;
+    }
+    .btn-rose {
+      background: linear-gradient(180deg, #e11d48 0%, #881337 100%);
+      border-color: #fda4af;
+    }
+    .btn-gold {
+      background: linear-gradient(180deg, #eab308 0%, #a16207 100%);
+      border-color: #fef08a;
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(234, 179, 8, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .btn-cyan {
+      background: linear-gradient(180deg, #0891b2 0%, #155e75 100%);
+      border-color: #67e8f9;
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(34, 211, 238, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    .btn-pill {
+      min-height: 36px;
+      padding: 6px 12px;
+      font-size: 13px;
+      border-radius: 999px;
+    }
+    .btn-pill.active {
+      background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%);
+      border-color: #e0f2fe;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.5);
+    }
+
+    .title-diff-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 10px 0 12px;
+      flex-wrap: wrap;
+    }
+    .title-diff-label {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      color: #94a3b8;
+      letter-spacing: 1px;
+    }
+    .title-mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .title-footer-row {
+      display: flex;
+      gap: 7px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .title-footer-row .btn {
+      flex: 1 1 90px;
+      font-size: 12px;
+      padding: 6px 8px;
+      min-height: 42px;
+    }
+
+    /* In-Game Broadcast Frosted-Glass HUD */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+      flex-wrap: wrap;
+    }
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .hud-pill {
+      background: linear-gradient(165deg, rgba(8, 22, 46, 0.80) 0%, rgba(5, 14, 30, 0.88) 100%);
+      border: 1px solid rgba(125, 211, 252, 0.42);
+      border-left: 3.5px solid #38bdf8;
+      border-top-color: rgba(224, 242, 254, 0.55);
+      border-radius: 12px;
+      padding: 6px 13px;
+      backdrop-filter: blur(14px) saturate(135%);
+      -webkit-backdrop-filter: blur(14px) saturate(135%);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.18s ease;
+    }
+    .hud-pill-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: clamp(13px, 1.8vw, 16px);
+      color: #f8fafc;
+      letter-spacing: 0.7px;
+      white-space: nowrap;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+    }
+    .hud-pill-sub {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      color: #7dd3fc;
+      white-space: nowrap;
+      letter-spacing: 0.4px;
+    }
+    .hud-btn {
+      min-height: 38px;
+      min-width: 38px;
+      padding: 5px 11px;
+      font-size: 12.5px;
+      border-radius: 10px;
+      background: rgba(8, 22, 46, 0.78);
+      border: 1px solid rgba(125, 211, 252, 0.42);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.36);
+    }
+    .hud-pips {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .hud-pip {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 6px #38bdf8;
+    }
+    .hud-pip.used {
+      background: rgba(148, 163, 184, 0.3);
+      box-shadow: none;
+    }
+    .hud-pip.life {
+      background: #fb7185;
+      box-shadow: 0 0 6px #f43f5e;
+    }
+
+    /* Center Status Strip (Boss HP / Arcade Multiplier / Power-Ups) */
+    #hud-subbar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 14px 0;
+      pointer-events: none;
+    }
+    .powerup-active-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+    .powerup-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.7px;
+      color: #ffffff;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+    .powerup-pill.giant-pads {
+      background: rgba(6, 52, 42, 0.90);
+      border: 1.5px solid #34d399;
+      color: #d1fae5;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+    }
+    .powerup-pill.magnetic-pull {
+      background: rgba(58, 12, 68, 0.90);
+      border: 1.5px solid #e879f9;
+      color: #fae8ff;
+      box-shadow: 0 0 14px rgba(232, 121, 249, 0.45);
+    }
+    .powerup-pill-timer {
+      font-weight: 700;
+      color: #fde047;
+    }
+    .boss-bar-wrap {
+      background: rgba(24, 6, 18, 0.85);
+      border: 1.5px solid rgba(244, 63, 94, 0.8);
+      border-radius: 12px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 20px rgba(244, 63, 94, 0.35);
+    }
+    .boss-name {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      color: #fda4af;
+      letter-spacing: 1px;
+    }
+    .boss-hearts {
+      display: flex;
+      gap: 5px;
+    }
+    .boss-seg {
+      width: 30px;
+      height: 10px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #f43f5e, #fb7185);
+      box-shadow: 0 0 8px rgba(244, 63, 94, 0.8);
+    }
+    .boss-seg.empty {
+      background: rgba(148, 163, 184, 0.25);
+      box-shadow: none;
+    }
+    .arcade-strip {
+      background: rgba(24, 15, 6, 0.84);
+      border: 1.5px solid rgba(251, 191, 36, 0.8);
+      border-radius: 999px;
+      padding: 5px 16px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      color: #fde047;
+      letter-spacing: 0.8px;
+      box-shadow: 0 4px 18px rgba(245, 158, 11, 0.3);
+    }
+    .btn-showdown {
+      background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 46%, #be123c 54%, #e11d48 100%);
+      border-color: #e0f2fe;
+      color: #ffffff;
+      box-shadow: 0 6px 22px rgba(225, 29, 72, 0.35);
+      font-size: 17px;
+      min-height: 50px;
+      width: 100%;
+    }
+    .btn-showdown:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 8px 26px rgba(56, 189, 248, 0.45);
+    }
+    .title-primary-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-bottom: 2px;
+    }
+    .hud-pill.p1-turn {
+      border-color: #38bdf8;
+      background: rgba(7, 30, 62, 0.9);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+    }
+    .hud-pill.p1-turn .hud-pill-title {
+      color: #7dd3fc;
+    }
+    .hud-pill.p2-turn {
+      border-color: #fb7185;
+      background: rgba(58, 10, 26, 0.9);
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.45);
+    }
+    .hud-pill.p2-turn .hud-pill-title {
+      color: #fda4af;
+    }
+    .showdown-strip {
+      border-radius: 999px;
+      padding: 5px 16px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .showdown-strip.p1 {
+      background: rgba(7, 30, 62, 0.88);
+      border: 1.5px solid #38bdf8;
+      color: #e0f2fe;
+      box-shadow: 0 4px 18px rgba(56, 189, 248, 0.38);
+    }
+    .showdown-strip.p2 {
+      background: rgba(58, 10, 26, 0.88);
+      border: 1.5px solid #fb7185;
+      color: #ffe4e6;
+      box-shadow: 0 4px 18px rgba(244, 63, 94, 0.38);
+    }
+    .endless-mods-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      max-width: min(760px, 94vw);
+    }
+    .endless-mod-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(7, 20, 42, 0.86);
+      border: 1.5px solid #38bdf8;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11.5px;
+      color: #f8fafc;
+      letter-spacing: 0.6px;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Endless Round Modifier Card Picker */
+    .modifier-modal-card {
+      width: min(680px, 95vw);
+    }
+    .modifier-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 11px;
+      margin-top: 14px;
+    }
+    .modifier-card {
+      background: linear-gradient(170deg, rgba(14, 36, 68, 0.94) 0%, rgba(8, 20, 42, 0.98) 100%);
+      border: 2px solid rgba(56, 189, 248, 0.55);
+      border-radius: 16px;
+      padding: 14px 12px;
+      color: #f8fafc;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      text-align: center;
+      min-height: 152px;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .modifier-card:hover {
+      transform: translateY(-3px);
+      background: linear-gradient(170deg, rgba(22, 54, 98, 0.98) 0%, rgba(12, 30, 62, 0.98) 100%);
+    }
+    .modifier-card:active {
+      transform: scale(0.97);
+    }
+    .modifier-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+    }
+    .modifier-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.6px;
+      color: #ffffff;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+    .modifier-desc {
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: #cbd5e1;
+      white-space: normal;
+    }
+    .modifier-pick-tag {
+      margin-top: auto;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      letter-spacing: 1px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+    }
+    @media (max-width: 600px) {
+      .title-primary-row {
+        grid-template-columns: 1fr;
+        gap: 7px;
+      }
+      .modifier-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .modifier-card {
+        min-height: 84px;
+        flex-direction: row;
+        text-align: left;
+        padding: 10px 12px;
+        gap: 12px;
+      }
+      .modifier-card-body {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        flex: 1;
+      }
+      .modifier-pick-tag {
+        display: none;
+      }
+    }
+
+    /* Bottom Tip Bar */
+    #hud-bottom {
+      display: flex;
+      justify-content: center;
+      padding: 0 max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+    .bottom-tip {
+      background: rgba(7, 19, 38, 0.78);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 13px;
+      color: #e0f2fe;
+      text-align: center;
+      max-width: min(680px, 92vw);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Goal / Event Toast */
+    #toast-banner {
+      position: absolute;
+      top: 52%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.92);
+      z-index: 25;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.94), rgba(2, 132, 199, 0.94));
+      border: 2px solid #e0f2fe;
+      border-radius: 16px;
+      padding: 10px 24px;
+      text-align: center;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.2s ease;
+      pointer-events: none;
+    }
+    #toast-banner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    #toast-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: clamp(20px, 3.6vw, 30px);
+      color: #ffffff;
+      letter-spacing: 1.5px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+    }
+    #toast-sub {
+      font-size: 13px;
+      color: #e0f2fe;
+      margin-top: 2px;
+    }
+
+    /* Bold Championship HAT-TRICK! Celebration Banner */
+    #hattrick-banner {
+      position: absolute;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.75);
+      z-index: 32;
+      background: linear-gradient(135deg, rgba(180, 83, 9, 0.96) 0%, rgba(234, 179, 8, 0.96) 45%, rgba(14, 165, 233, 0.96) 100%);
+      border: 3px solid #fef08a;
+      border-radius: 20px;
+      padding: 14px 32px;
+      text-align: center;
+      box-shadow: 0 0 42px rgba(250, 204, 21, 0.72), 0 16px 40px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1.25, 0.36, 1);
+      pointer-events: none;
+      max-width: min(520px, 92vw);
+    }
+    #hattrick-banner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+      animation: hatTrickPulse 0.65s ease-in-out infinite alternate;
+    }
+    @keyframes hatTrickPulse {
+      from {
+        box-shadow: 0 0 28px rgba(250, 204, 21, 0.62), 0 14px 34px rgba(0, 0, 0, 0.6);
+      }
+      to {
+        box-shadow: 0 0 54px rgba(250, 204, 21, 0.95), 0 0 24px rgba(56, 189, 248, 0.8), 0 16px 42px rgba(0, 0, 0, 0.65);
+      }
+    }
+    #hattrick-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: clamp(26px, 5vw, 42px);
+      line-height: 1.05;
+      color: #ffffff;
+      letter-spacing: 2.5px;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.72), 0 0 18px rgba(254, 240, 138, 0.9);
+    }
+    #hattrick-sub {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: clamp(13px, 2vw, 15px);
+      color: #fef9c3;
+      letter-spacing: 1px;
+      margin-top: 4px;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Slow-Mo Instant Replay Letterbox HUD */
+    #replay-hud {
+      position: absolute;
+      inset: 0;
+      z-index: 28;
+      pointer-events: none;
+    }
+    .replay-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: clamp(32px, 6dvh, 52px);
+      background: rgba(2, 6, 16, 0.88);
+    }
+    .replay-bar.top { top: 0; border-bottom: 1px solid rgba(56, 189, 248, 0.35); }
+    .replay-bar.bottom { bottom: 0; border-top: 1px solid rgba(56, 189, 248, 0.35); }
+    .replay-badge {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top));
+      left: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid #f43f5e;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      color: #fecdd3;
+      letter-spacing: 1px;
+    }
+    .replay-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #f43f5e;
+      box-shadow: 0 0 8px #f43f5e;
+      animation: blinkDot 0.7s infinite alternate;
+    }
+    @keyframes blinkDot {
+      from { opacity: 0.35; }
+      to { opacity: 1; }
+    }
+    #btn-skip-replay {
+      position: absolute;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      right: 16px;
+      pointer-events: auto;
+      min-height: 36px;
+      padding: 6px 14px;
+      font-size: 13px;
+    }
+
+    /* Modals (Result / Level Select / Puck Lab) */
+    @keyframes modalFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes modalPopIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background: rgba(3, 9, 20, 0.76);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+      animation: modalFadeIn 0.2s ease-out both;
+    }
+    .modal-card {
+      width: min(560px, 94vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: linear-gradient(170deg, rgba(10, 26, 54, 0.92) 0%, rgba(5, 13, 28, 0.96) 100%);
+      border: 1.5px solid rgba(125, 211, 252, 0.52);
+      border-top: 2px solid rgba(224, 242, 254, 0.68);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow:
+        0 28px 68px rgba(0, 0, 0, 0.72),
+        0 0 30px rgba(14, 165, 233, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      text-align: center;
+      animation: modalPopIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .modal-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: clamp(22px, 4vw, 32px);
+      color: #f8fafc;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+    .modal-sub {
+      font-size: 14px;
+      color: #bae6fd;
+      margin-bottom: 14px;
+    }
+    .modal-stars {
+      font-size: 32px;
+      letter-spacing: 6px;
+      margin: 8px 0 12px;
+      color: #facc15;
+      text-shadow: 0 0 16px rgba(250, 204, 21, 0.6);
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    .modal-actions .btn {
+      flex: 1 1 130px;
+    }
+
+    /* Level Select Modal & Tier Tabs (55 Progressive Levels) */
+    .levels-modal-card {
+      width: min(690px, 95vw);
+      max-height: 90dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    .levels-progress-bar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: rgba(14, 42, 78, 0.76);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12.5px;
+      color: #fde047;
+      margin: 0 auto 10px;
+      letter-spacing: 0.5px;
+    }
+    .tier-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .tier-tab {
+      font-family: 'ChakraPetch', sans-serif;
+      background: rgba(10, 26, 52, 0.85);
+      border: 1.5px solid rgba(125, 211, 252, 0.28);
+      border-radius: 11px;
+      padding: 6px 4px;
+      color: #cbd5e1;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .tier-tab:hover {
+      border-color: #7dd3fc;
+      background: rgba(20, 48, 88, 0.95);
+      transform: translateY(-1px);
+    }
+    .tier-tab.active {
+      background: linear-gradient(180deg, rgba(14, 165, 233, 0.38) 0%, rgba(3, 105, 161, 0.56) 100%);
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.38);
+    }
+    .tier-tab-code {
+      font-size: 11px;
+      letter-spacing: 0.7px;
+      color: #7dd3fc;
+    }
+    .tier-tab.active .tier-tab-code {
+      color: #e0f2fe;
+    }
+    .tier-tab-range {
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .tier-tab-stars {
+      font-size: 10.5px;
+      color: #facc15;
+    }
+    .tier-banner {
+      background: linear-gradient(90deg, rgba(14, 38, 72, 0.84) 0%, rgba(8, 22, 46, 0.72) 100%);
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      border-left: 3.5px solid #38bdf8;
+      border-radius: 10px;
+      padding: 7px 13px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      text-align: left;
+    }
+    .tier-banner-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13.5px;
+      color: #f8fafc;
+      letter-spacing: 0.6px;
+    }
+    .tier-banner-sub {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .level-grid-scroll {
+      overflow-y: auto;
+      max-height: 46dvh;
+      padding-right: 4px;
+    }
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+      gap: 9px;
+      margin: 4px 0 8px;
+    }
+    .level-tile {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(16, 40, 76, 0.84) 0%, rgba(8, 20, 42, 0.94) 100%);
+      border: 1.5px solid rgba(125, 211, 252, 0.34);
+      border-top: 3px solid var(--tier-accent, #38bdf8);
+      border-radius: 13px;
+      padding: 10px 8px 9px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: #f8fafc;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, box-shadow 0.18s ease, background 0.16s ease;
+    }
+    .level-tile:hover:not(.locked) {
+      border-color: var(--tier-accent, #38bdf8);
+      background: linear-gradient(180deg, rgba(24, 60, 108, 0.95) 0%, rgba(12, 30, 62, 0.98) 100%);
+      box-shadow: 0 10px 22px rgba(14, 165, 233, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      transform: translateY(-2px);
+    }
+    .level-tile:active:not(.locked) {
+      transform: scale(0.97);
+    }
+    .level-tile.boss {
+      border-color: rgba(244, 63, 94, 0.85);
+      border-top-color: #f43f5e;
+      background: linear-gradient(180deg, rgba(84, 14, 38, 0.90) 0%, rgba(44, 8, 22, 0.96) 100%);
+    }
+    .level-tile.final-boss {
+      border-color: rgba(250, 204, 21, 0.92);
+      border-top-color: #facc15;
+      background: linear-gradient(180deg, rgba(96, 42, 10, 0.92) 0%, rgba(48, 12, 24, 0.98) 100%);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.28);
+    }
+    .level-tile.locked {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+    .level-num {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+      color: #ffffff;
+    }
+    .level-name {
+      font-size: 11.5px;
+      color: #e0f2fe;
+      line-height: 1.22;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+    .level-meta {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 10px;
+      color: #7dd3fc;
+      background: rgba(6, 18, 38, 0.68);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      border-radius: 999px;
+      padding: 1px 7px;
+      letter-spacing: 0.3px;
+    }
+    .level-stars {
+      font-size: 12.5px;
+      color: #facc15;
+      text-shadow: 0 0 8px rgba(250, 204, 21, 0.45);
+      margin-top: 1px;
+    }
+    @media (max-width: 540px) {
+      .tier-tabs {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    /* Puck Lab Customizer Modal */
+    .pucklab-modal-card {
+      width: min(700px, 95vw);
+      max-height: 92dvh;
+      display: flex;
+      flex-direction: column;
+      padding: clamp(14px, 2.6vw, 20px);
+    }
+    .lab-preview-stage {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 12px;
+      align-items: stretch;
+      background: radial-gradient(circle at 50% 45%, rgba(14, 45, 86, 0.85) 0%, rgba(5, 13, 28, 0.96) 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      border-radius: 16px;
+      padding: 10px;
+      margin: 6px 0 10px;
+      box-shadow: inset 0 0 28px rgba(14, 165, 233, 0.18);
+    }
+    .lab-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 168px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 58%, rgba(16, 52, 98, 0.72) 0%, rgba(4, 11, 24, 0.94) 100%);
+      border: 1px solid rgba(125, 211, 252, 0.28);
+    }
+    #pucklab-preview-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #pucklab-preview-canvas:active {
+      cursor: grabbing;
+    }
+    .lab-preview-hint {
+      position: absolute;
+      left: 8px;
+      bottom: 6px;
+      font-size: 11px;
+      color: #bae6fd;
+      background: rgba(5, 13, 28, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.25);
+      border-radius: 999px;
+      padding: 2px 8px;
+      pointer-events: none;
+    }
+    .lab-pulse-btn {
+      position: absolute;
+      right: 8px;
+      bottom: 6px;
+      min-height: 28px;
+      padding: 3px 10px;
+      font-size: 11px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.26);
+      border: 1px solid #38bdf8;
+    }
+    .lab-loadout-summary {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      text-align: left;
+      padding: 4px 2px;
+    }
+    .lab-summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(10, 24, 48, 0.78);
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      border-radius: 10px;
+      padding: 6px 10px;
+    }
+    .lab-summary-key {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.9px;
+      color: #7dd3fc;
+    }
+    .lab-summary-val {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12.5px;
+      color: #f8fafc;
+      text-align: right;
+    }
+    .lab-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .lab-tab {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.8px;
+      min-height: 40px;
+      padding: 6px 8px;
+      border-radius: 11px;
+      background: rgba(12, 30, 58, 0.85);
+      border: 1.5px solid rgba(125, 211, 252, 0.3);
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .lab-tab:hover {
+      border-color: #7dd3fc;
+      color: #ffffff;
+    }
+    .lab-tab.active {
+      background: linear-gradient(180deg, rgba(14, 165, 233, 0.42) 0%, rgba(3, 105, 161, 0.6) 100%);
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.38);
+    }
+    .lab-scroll-body {
+      overflow-y: auto;
+      max-height: 42dvh;
+      padding-right: 4px;
+    }
+    .custom-neon-panel {
+      background: rgba(9, 23, 46, 0.85);
+      border: 1.5px solid rgba(56, 189, 248, 0.42);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+    .neon-presets-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .neon-preset-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 36, 68, 0.9);
+      border: 1.5px solid rgba(125, 211, 252, 0.32);
+      color: #e2e8f0;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .neon-preset-chip:hover {
+      border-color: #7dd3fc;
+      transform: translateY(-1px);
+    }
+    .neon-preset-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.7);
+    }
+    .neon-pickers-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      align-items: center;
+    }
+    .neon-picker-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11.5px;
+      color: #bae6fd;
+      font-family: 'ChakraPetch', sans-serif;
+      letter-spacing: 0.5px;
+    }
+    .neon-color-input {
+      width: 100%;
+      height: 36px;
+      border-radius: 9px;
+      border: 1.5px solid rgba(125, 211, 252, 0.45);
+      background: rgba(6, 15, 32, 0.9);
+      padding: 2px;
+      cursor: pointer;
+    }
+    .neon-range-input {
+      width: 100%;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+    .lab-section-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12.5px;
+      letter-spacing: 1.4px;
+      color: #7dd3fc;
+      text-align: left;
+      margin: 10px 0 7px;
+      text-transform: uppercase;
+    }
+    .lab-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+      gap: 8px;
+    }
+    .lab-card {
+      background: rgba(15, 36, 68, 0.82);
+      border: 1.5px solid rgba(125, 211, 252, 0.35);
+      border-radius: 12px;
+      padding: 9px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      text-align: center;
+      color: #f8fafc;
+      transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .lab-card:hover:not(.locked) {
+      border-color: #7dd3fc;
+      transform: translateY(-1px);
+    }
+    .lab-card.equipped {
+      border-color: #38bdf8;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.48);
+      background: rgba(14, 58, 102, 0.92);
+    }
+    .lab-card.locked {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+    .lab-swatch {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+    }
+    .lab-decal-swatch {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(14, 42, 78, 0.92) 0%, rgba(4, 12, 26, 0.98) 100%);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+    }
+    .lab-effect-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      background: rgba(8, 22, 46, 0.9);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+    }
+    .lab-trail-swatch {
+      width: 56px;
+      height: 16px;
+      border-radius: 999px;
+    }
+    .lab-name {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+    }
+    .lab-hint {
+      font-size: 11px;
+      color: #94a3b8;
+      line-height: 1.2;
+    }
+    @media (max-width: 600px) {
+      .lab-preview-stage {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .lab-canvas-wrap {
+        height: 146px;
+      }
+      .lab-loadout-summary {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 5px;
+      }
+      .lab-summary-row {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 5px 7px;
+        gap: 1px;
+      }
+      .lab-summary-val {
+        text-align: left;
+        font-size: 11.5px;
+      }
+      .neon-pickers-row {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    /* Mobile portrait adjustments */
+    @media (max-width: 640px) {
+      #hud-top {
+        padding-top: max(10px, env(safe-area-inset-top));
+        padding-left: max(56px, env(safe-area-inset-left));
+        padding-right: 10px;
+      }
+      .hud-pill {
+        padding: 5px 9px;
+      }
+      .hud-btn {
+        min-height: 40px;
+        padding: 5px 9px;
+        font-size: 12px;
+      }
+      .title-mode-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+      }
+    }
+
+    /* Mobile landscape compact layout (e.g. 844x390) */
+    @media (max-height: 480px) {
+      .title-card {
+        width: min(720px, 95vw);
+        padding: 10px 16px;
+        border-radius: 16px;
+      }
+      .title-eyebrow {
+        font-size: 10px;
+        margin-bottom: 2px;
+      }
+      .title-main {
+        font-size: 26px;
+      }
+      .title-sub {
+        font-size: 11.5px;
+        margin: 3px 0 4px;
+      }
+      .title-progress {
+        font-size: 11.5px;
+        margin-bottom: 7px;
+      }
+      .btn-primary,
+      .btn-showdown {
+        min-height: 36px;
+        font-size: 14px;
+        padding: 5px 12px;
+      }
+      .title-diff-row {
+        margin: 6px 0 7px;
+        gap: 6px;
+      }
+      .btn-pill {
+        min-height: 30px;
+        padding: 3px 10px;
+        font-size: 11.5px;
+      }
+      .title-mode-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        margin-bottom: 7px;
+      }
+      .title-mode-grid .btn,
+      .title-footer-row .btn {
+        min-height: 34px;
+        padding: 4px 8px;
+        font-size: 11.5px;
+      }
+      #hud-top {
+        padding: 8px 10px 0;
+        gap: 5px;
+      }
+      .hud-pill {
+        padding: 4px 8px;
+      }
+      .hud-pill-title {
+        font-size: 12px;
+      }
+      .hud-btn {
+        min-height: 32px;
+        padding: 4px 8px;
+        font-size: 11.5px;
+      }
+    }
+
+    /* Frozen Cup Tournament Bracket / Ladder Modal */
+    .tournament-modal-card {
+      width: min(680px, 95vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+    }
+    .tournament-cup-header {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      letter-spacing: 1px;
+      color: #fef08a;
+      background: rgba(161, 98, 7, 0.25);
+      border: 1.5px solid rgba(250, 204, 21, 0.55);
+      border-radius: 999px;
+      padding: 4px 14px;
+      margin: 4px 0 12px;
+    }
+    .tournament-ladder {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin: 8px 0 14px;
+      text-align: left;
+    }
+    .tournament-rung {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: linear-gradient(165deg, rgba(12, 30, 58, 0.92) 0%, rgba(7, 18, 38, 0.96) 100%);
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .tournament-rung.current {
+      border-color: #facc15;
+      background: linear-gradient(165deg, rgba(24, 48, 86, 0.96) 0%, rgba(12, 26, 54, 0.98) 100%);
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.28);
+    }
+    .tournament-rung.cleared {
+      border-color: rgba(52, 211, 153, 0.55);
+      opacity: 0.92;
+    }
+    .tournament-rung.locked {
+      opacity: 0.58;
+    }
+    .tournament-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1.5px solid rgba(125, 211, 252, 0.35);
+    }
+    .tournament-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .tournament-round-label {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      letter-spacing: 1.2px;
+      color: #94a3b8;
+    }
+    .tournament-opp-name {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 16px;
+      color: #f8fafc;
+      letter-spacing: 0.6px;
+    }
+    .tournament-meta {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+    .tournament-status {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11.5px;
+      letter-spacing: 0.8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tournament-status.cleared {
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid #34d399;
+      color: #6ee7b7;
+    }
+    .tournament-status.current {
+      background: rgba(234, 179, 8, 0.24);
+      border: 1px solid #facc15;
+      color: #fef08a;
+    }
+    .tournament-status.locked {
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #94a3b8;
+    }
+
+    /* Community Trickshot 3D Level Editor HUD */
+    #editor-hud {
+      position: absolute;
+      inset: 0;
+      z-index: 22;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+    .editor-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+      background: linear-gradient(165deg, rgba(8, 22, 46, 0.88) 0%, rgba(5, 14, 30, 0.94) 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      border-radius: 14px;
+      padding: 7px 12px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52);
+    }
+    .editor-top-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .editor-name-input {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13.5px;
+      color: #f8fafc;
+      background: rgba(15, 36, 68, 0.9);
+      border: 1.5px solid rgba(125, 211, 252, 0.45);
+      border-radius: 9px;
+      padding: 6px 10px;
+      width: clamp(135px, 18vw, 200px);
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .editor-name-input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+    }
+    .editor-rule-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(10, 26, 52, 0.85);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      border-radius: 9px;
+      padding: 3px 7px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11.5px;
+      color: #bae6fd;
+    }
+    .editor-mini-btn {
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      min-width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      background: rgba(20, 48, 88, 0.9);
+      color: #ffffff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+    .editor-mini-btn:hover {
+      border-color: #38bdf8;
+      background: rgba(14, 165, 233, 0.4);
+    }
+    .editor-bottom-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      pointer-events: none;
+    }
+    .editor-inspector {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      background: rgba(8, 22, 46, 0.9);
+      border: 1.5px solid rgba(250, 204, 21, 0.65);
+      border-radius: 12px;
+      padding: 6px 12px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.48);
+    }
+    .editor-inspector-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      color: #fde047;
+      letter-spacing: 0.7px;
+      margin-right: 4px;
+    }
+    .editor-tool-dock {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      max-width: 96vw;
+      background: linear-gradient(165deg, rgba(8, 22, 46, 0.9) 0%, rgba(5, 14, 30, 0.95) 100%);
+      border: 1.5px solid rgba(125, 211, 252, 0.48);
+      border-radius: 14px;
+      padding: 6px 8px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.56);
+    }
+    .editor-tool-btn {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11.5px;
+      letter-spacing: 0.4px;
+      color: #e2e8f0;
+      background: rgba(15, 36, 68, 0.85);
+      border: 1.5px solid rgba(125, 211, 252, 0.3);
+      border-radius: 10px;
+      padding: 6px 10px;
+      min-height: 40px;
+      white-space: nowrap;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.1s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .editor-tool-btn:hover {
+      border-color: #7dd3fc;
+      color: #ffffff;
+    }
+    .editor-tool-btn.active {
+      background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%);
+      border-color: #e0f2fe;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.52);
+    }
+    .editor-tool-btn.danger.active {
+      background: linear-gradient(180deg, #e11d48 0%, #9f1239 100%);
+      border-color: #fecdd3;
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.52);
+    }
+
+    /* Level Editor Save / Share / Community Modal */
+    .share-modal-card {
+      width: min(650px, 95vw);
+      max-height: 90dvh;
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+    }
+    .share-section {
+      background: rgba(9, 23, 46, 0.84);
+      border: 1.5px solid rgba(56, 189, 248, 0.38);
+      border-radius: 14px;
+      padding: 11px 13px;
+      margin-bottom: 10px;
+    }
+    .share-label {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: #7dd3fc;
+      margin-bottom: 6px;
+      display: block;
+    }
+    .share-code-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .share-textarea {
+      width: 100%;
+      min-height: 54px;
+      resize: none;
+      font-family: monospace;
+      font-size: 11.5px;
+      color: #e0f2fe;
+      background: rgba(4, 12, 26, 0.92);
+      border: 1.5px solid rgba(125, 211, 252, 0.38);
+      border-radius: 9px;
+      padding: 7px 9px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .share-textarea:focus {
+      border-color: #38bdf8;
+    }
+    .custom-levels-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 28dvh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .custom-level-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(14, 34, 66, 0.86);
+      border: 1px solid rgba(125, 211, 252, 0.3);
+      border-radius: 11px;
+      padding: 8px 11px;
+      flex-wrap: wrap;
+    }
+    .custom-level-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .custom-level-name {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 14px;
+      color: #f8fafc;
+    }
+    .custom-level-meta {
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+    .custom-level-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .custom-level-btns .btn {
+      min-height: 34px;
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+    .btn-rewarded {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      border-color: rgba(254, 240, 138, 0.85);
+      color: #0b1120;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
+      font-weight: 700;
+    }
+    .btn-rewarded:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Shader Warmup Gate -->
+    <div id="loading-gate" data-gate="loading">
+      <div class="loader-title">FROZEN PUCK FLICK 3D</div>
+      <div class="loader-sub">Polishing arena ice &amp; lighting…</div>
+      <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
+    </div>
+
+    <!-- UI Overlay Root -->
+    <div id="ui-root">
+      <!-- Top HUD -->
+      <div id="hud-top" class="hidden">
+        <div class="hud-group">
+          <div class="hud-pill" id="hud-level-pill">
+            <span class="hud-pill-title" id="hud-level-title">VS AI MATCH</span>
+            <span class="hud-pill-sub" id="hud-level-sub">0 - 0</span>
+          </div>
+          <div class="hud-pill" id="hud-shots-pill">
+            <span class="hud-pill-title" id="hud-shots-text">YOUR TURN</span>
+            <span class="hud-pips" id="hud-pips"></span>
+          </div>
+        </div>
+        <div class="hud-group interactive">
+          <button class="btn hud-btn btn-cyan hidden" id="btn-hud-back-editor" type="button">🛠️ EDITOR</button>
+          <button class="btn hud-btn" id="btn-hud-mode" type="button">MODE</button>
+          <button class="btn hud-btn hidden" id="btn-hud-diff" type="button">AI: MED</button>
+          <button class="btn hud-btn" id="btn-hud-levels" type="button">LEVELS</button>
+          <button class="btn hud-btn" id="btn-hud-pucks" type="button">PUCK LAB</button>
+          <button class="btn hud-btn" id="btn-hud-retry" type="button">RETRY</button>
+          <button class="btn hud-btn" id="btn-hud-gfx" type="button">GFX: ULTRA</button>
+          <button class="btn hud-btn" id="btn-hud-mute" type="button">SFX ON</button>
+        </div>
+      </div>
+
+      <!-- Optional Subbar (Boss HP / Arcade Streak / Daily Modifier / 2P Turn / Endless Active Mods / Active Power-Ups) -->
+      <div id="hud-subbar" class="hidden">
+        <div class="boss-bar-wrap hidden" id="boss-hp-wrap">
+          <span class="boss-name" id="boss-name-label">IRON CURTAIN</span>
+          <div class="boss-hearts" id="boss-hp-segs"></div>
+        </div>
+        <div class="arcade-strip hidden" id="arcade-strip"></div>
+        <div class="showdown-strip hidden" id="showdown-strip"></div>
+        <div class="endless-mods-bar hidden" id="endless-mods-bar"></div>
+        <div class="powerup-active-bar hidden" id="powerup-active-bar"></div>
+      </div>
+
+      <!-- Spacer -->
+      <div style="flex:1"></div>
+
+      <!-- Bottom Tip -->
+      <div id="hud-bottom" class="hidden">
+        <div class="bottom-tip" id="hud-bottom-tip">Drag back anywhere on the ice to aim, release to flick!</div>
+      </div>
+    </div>
+
+    <!-- Community Trickshot 3D Level Editor HUD -->
+    <div id="editor-hud" class="hidden">
+      <div class="editor-top-bar">
+        <div class="editor-top-group">
+          <input class="editor-name-input" id="editor-level-name" type="text" maxlength="32" value="My Trickshot" placeholder="Puzzle Name">
+          <span class="editor-rule-chip">
+            PAR <button class="editor-mini-btn" id="ed-par-dec" type="button">−</button>
+            <strong id="ed-par-val">1</strong>
+            <button class="editor-mini-btn" id="ed-par-inc" type="button">+</button>
+          </span>
+          <span class="editor-rule-chip">
+            SHOTS <button class="editor-mini-btn" id="ed-shots-dec" type="button">−</button>
+            <strong id="ed-shots-val">6</strong>
+            <button class="editor-mini-btn" id="ed-shots-inc" type="button">+</button>
+          </span>
+          <span class="editor-rule-chip">
+            BANKS <button class="editor-mini-btn" id="ed-banks-dec" type="button">−</button>
+            <strong id="ed-banks-val">0</strong>
+            <button class="editor-mini-btn" id="ed-banks-inc" type="button">+</button>
+          </span>
+        </div>
+        <div class="editor-top-group">
+          <button class="btn hud-btn btn-emerald" id="btn-ed-test" type="button">▶ TEST PLAY</button>
+          <button class="btn hud-btn btn-cyan" id="btn-ed-share" type="button">💾 SAVE / SHARE</button>
+          <button class="btn hud-btn" id="btn-ed-clear" type="button">NEW</button>
+          <button class="btn hud-btn btn-rose" id="btn-ed-exit" type="button">EXIT</button>
+        </div>
+      </div>
+
+      <div class="editor-bottom-wrap">
+        <div class="editor-inspector hidden" id="editor-inspector"></div>
+        <div class="editor-tool-dock" id="editor-tool-dock">
+          <button class="editor-tool-btn active" data-ed-tool="select" type="button">👆 MOVE</button>
+          <button class="editor-tool-btn" data-ed-tool="puck" type="button">⚫ PUCK</button>
+          <button class="editor-tool-btn" data-ed-tool="goal" type="button">🥅 GOAL</button>
+          <button class="editor-tool-btn" data-ed-tool="bumper" type="button">🟡 BUMPER</button>
+          <button class="editor-tool-btn" data-ed-tool="wall_steel" type="button">📐 ANGLED WALL</button>
+          <button class="editor-tool-btn" data-ed-tool="wall_defender" type="button">🧱 BLOCKER</button>
+          <button class="editor-tool-btn" data-ed-tool="teleporter" type="button">🌀 PORTAL PAIR</button>
+          <button class="editor-tool-btn" data-ed-tool="mover" type="button">🤖 MOVER</button>
+          <button class="editor-tool-btn" data-ed-tool="slick" type="button">❄️ SLICK ICE</button>
+          <button class="editor-tool-btn danger" data-ed-tool="delete" type="button">🗑️ DELETE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Goal / Event Toast -->
+    <div id="toast-banner">
+      <div id="toast-title">GOAL!</div>
+      <div id="toast-sub">Bank-shot beauty!</div>
+    </div>
+
+    <!-- Championship HAT-TRICK! Celebration Banner -->
+    <div id="hattrick-banner">
+      <div id="hattrick-title">🎩 HAT-TRICK!</div>
+      <div id="hattrick-sub">3 CONSECUTIVE GOALS!</div>
+    </div>
+
+    <!-- Slow-Mo Instant Replay Overlay -->
+    <div id="replay-hud" class="hidden">
+      <div class="replay-bar top"></div>
+      <div class="replay-bar bottom"></div>
+      <div class="replay-badge">
+        <span class="replay-dot"></span>
+        <span id="replay-label">INSTANT REPLAY · 0.35×</span>
+      </div>
+      <button class="btn btn-rose interactive" id="btn-skip-replay" type="button">SKIP REPLAY</button>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <div id="title-overlay" class="hidden">
+      <div class="title-card">
+        <div class="title-eyebrow"><span class="title-live-dot"></span>8K ULTRA-HD 3D ICE HOCKEY ARENA</div>
+        <h1 class="title-main">FROZEN PUCK FLICK</h1>
+        <p class="title-sub">Drag back to aim · Bank off boards · VS AI, 2P Showdown, 55 Levels, Cup, Trickshots &amp; Level Editor</p>
+        <div class="title-progress" id="title-progress">55 Stages + 2 Bosses · 2P Showdown · Endless Ready</div>
+
+        <div class="title-primary-row">
+          <button class="btn btn-primary" id="btn-play-vs-ai" type="button">PLAY VS AI</button>
+          <button class="btn btn-showdown" id="btn-play-2p" type="button">2P SHOWDOWN</button>
+        </div>
+
+        <div class="title-diff-row">
+          <span class="title-diff-label">AI DIFFICULTY:</span>
+          <button class="btn btn-pill" data-diff="easy" type="button">EASY</button>
+          <button class="btn btn-pill active" data-diff="medium" type="button">MEDIUM</button>
+          <button class="btn btn-pill" data-diff="hard" type="button">HARD</button>
+        </div>
+
+        <div class="title-mode-grid">
+          <button class="btn btn-gold" id="btn-play-tournament" type="button">🏆 FROZEN CUP</button>
+          <button class="btn btn-cyan" id="btn-play-trickshot" type="button">🌀 TRICKSHOTS</button>
+          <button class="btn" id="btn-play-puzzle" type="button">PUZZLE (55 LVLS)</button>
+          <button class="btn btn-amber" id="btn-play-arcade" type="button">60s ARCADE</button>
+          <button class="btn btn-violet" id="btn-play-daily" type="button">DAILY CHALLENGE</button>
+          <button class="btn btn-emerald" id="btn-play-endless" type="button">ENDLESS SURVIVAL</button>
+        </div>
+
+        <div class="title-footer-row">
+          <button class="btn btn-cyan" id="btn-play-editor" type="button">🛠️ LEVEL EDITOR</button>
+          <button class="btn" id="btn-title-levels" type="button">LEVELS &amp; TRICKS</button>
+          <button class="btn" id="btn-title-pucks" type="button">PUCK LAB</button>
+          <button class="btn" id="btn-title-gfx" type="button">GFX: ULTRA</button>
+          <button class="btn" id="btn-title-mute" type="button">SFX: ON</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Community Level Editor Save / Share / Import Modal -->
+    <div id="editor-share-modal" class="modal-backdrop hidden">
+      <div class="modal-card share-modal-card">
+        <div class="modal-title" style="text-align:center;">🛠️ COMMUNITY TRICKSHOT HUB</div>
+        <div class="modal-sub" style="text-align:center;margin-bottom:10px;">Save your custom puzzle, copy a share code, or import a friend's trickshot!</div>
+
+        <div class="share-section">
+          <span class="share-label">CURRENT PUZZLE SHARE CODE</span>
+          <div class="share-code-row">
+            <textarea class="share-textarea" id="ed-share-code-out" readonly></textarea>
+          </div>
+          <div class="modal-actions" style="margin-top:8px;justify-content:flex-start;">
+            <button class="btn btn-emerald" id="btn-ed-save-slot" type="button" style="min-height:38px;font-size:13px;">💾 SAVE TO MY LEVELS</button>
+            <button class="btn btn-cyan" id="btn-ed-copy-code" type="button" style="min-height:38px;font-size:13px;">📋 COPY SHARE CODE</button>
+          </div>
+        </div>
+
+        <div class="share-section">
+          <span class="share-label">IMPORT / LOAD SHARE CODE OR JSON</span>
+          <textarea class="share-textarea" id="ed-import-code-in" placeholder="Paste FPF1-... share code or JSON here"></textarea>
+          <div class="modal-actions" style="margin-top:8px;justify-content:flex-start;">
+            <button class="btn btn-primary" id="btn-ed-import-play" type="button" style="min-height:38px;font-size:13px;">▶ IMPORT &amp; PLAY</button>
+            <button class="btn" id="btn-ed-import-edit" type="button" style="min-height:38px;font-size:13px;">🛠️ IMPORT TO EDITOR</button>
+          </div>
+        </div>
+
+        <div class="share-section" style="margin-bottom:4px;">
+          <span class="share-label" id="ed-saved-count-label">MY CUSTOM LEVELS &amp; COMMUNITY TEMPLATES</span>
+          <div class="custom-levels-list" id="ed-custom-levels-list"></div>
+        </div>
+
+        <div class="modal-actions" style="margin-top:10px;">
+          <button class="btn" id="btn-close-ed-share" type="button">CLOSE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result Modal -->
+    <div id="result-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-title" id="result-title">STAGE CLEAR!</div>
+        <div class="modal-stars hidden" id="result-stars">★★★</div>
+        <div class="modal-sub" id="result-sub">Great bank shot!</div>
+        <div class="modal-actions" id="result-actions"></div>
+      </div>
+    </div>
+
+    <!-- Endless Round Modifier Card Modal -->
+    <div id="modifier-modal" class="modal-backdrop hidden">
+      <div class="modal-card modifier-modal-card">
+        <div class="modal-title" id="modifier-title">WAVE CLEARED! CHOOSE A MODIFIER</div>
+        <div class="modal-sub" id="modifier-sub">Select 1 upgrade card for the next round</div>
+        <div class="modifier-grid" id="modifier-cards-grid"></div>
+      </div>
+    </div>
+
+    <!-- Frozen Cup Tournament Ladder Modal -->
+    <div id="tournament-modal" class="modal-backdrop hidden">
+      <div class="modal-card tournament-modal-card">
+        <div class="modal-title" id="tournament-title">🏆 FROZEN CUP TOURNAMENT</div>
+        <div class="tournament-cup-header" id="tournament-cup-wins">FROZEN CUPS WON: 0</div>
+        <div class="modal-sub" id="tournament-sub">Battle through 4 escalating AI rivals to claim the Frozen Cup!</div>
+        <div class="tournament-ladder" id="tournament-ladder"></div>
+        <div class="modal-actions" id="tournament-actions"></div>
+      </div>
+    </div>
+
+    <!-- Level Select Modal (55 Progressive Levels across 5 Tiers) -->
+    <div id="levels-modal" class="modal-backdrop hidden">
+      <div class="modal-card levels-modal-card">
+        <div class="modal-title">CAMPAIGN STAGES (1–55)</div>
+        <div class="levels-progress-bar" id="levels-progress-bar">CLEARED 0 / 55 · ★ 0 / 165</div>
+        <div class="tier-tabs" id="tier-tabs"></div>
+        <div class="tier-banner">
+          <span class="tier-banner-title" id="tier-banner-title">TIER I: Rookie Rink</span>
+          <span class="tier-banner-sub" id="tier-banner-sub">Fundamentals, Banks, Slicks &amp; Iron Curtain Boss</span>
+        </div>
+        <div class="level-grid-scroll">
+          <div class="level-grid" id="level-grid"></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" id="btn-close-levels" type="button">CLOSE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Puck Lab Customizer Modal -->
+    <div id="pucklab-modal" class="modal-backdrop hidden">
+      <div class="modal-card pucklab-modal-card">
+        <div class="modal-title">PUCK LAB CUSTOMISER</div>
+        <div class="modal-sub">Design custom neon skins, 3D trail effects &amp; spinning physics decals</div>
+
+        <div class="lab-preview-stage">
+          <div class="lab-canvas-wrap">
+            <canvas id="pucklab-preview-canvas"></canvas>
+            <span class="lab-preview-hint">Drag to rotate · Live 3D</span>
+            <button class="btn lab-pulse-btn" id="btn-lab-spin-pulse" type="button">SPIN PULSE</button>
+          </div>
+          <div class="lab-loadout-summary">
+            <div class="lab-summary-row">
+              <span class="lab-summary-key">SKIN</span>
+              <span class="lab-summary-val" id="lab-summary-skin">Classic Black</span>
+            </div>
+            <div class="lab-summary-row">
+              <span class="lab-summary-key">TRAIL FX</span>
+              <span class="lab-summary-val" id="lab-summary-trail">Neon Ribbon</span>
+            </div>
+            <div class="lab-summary-row">
+              <span class="lab-summary-key">DECAL</span>
+              <span class="lab-summary-val" id="lab-summary-decal">Clean Top</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-tabs" id="lab-tabs">
+          <button class="lab-tab active" data-lab-tab="skins" type="button">NEON SKINS</button>
+          <button class="lab-tab" data-lab-tab="trails" type="button">TRAIL FX</button>
+          <button class="lab-tab" data-lab-tab="decals" type="button">PHYSICS DECALS</button>
+        </div>
+
+        <div class="lab-scroll-body">
+          <!-- Tab 1: Neon Skins + Custom Neon Designer -->
+          <div id="lab-pane-skins">
+            <div class="custom-neon-panel">
+              <div class="lab-section-title" style="margin-top:0;">CUSTOM NEON DESIGNER</div>
+              <div class="neon-presets-row" id="lab-neon-presets"></div>
+              <div class="neon-pickers-row">
+                <label class="neon-picker-item">
+                  <span>BODY COLOUR</span>
+                  <input class="neon-color-input" type="color" id="lab-color-primary" value="#0f172a">
+                </label>
+                <label class="neon-picker-item">
+                  <span>NEON GLOW</span>
+                  <input class="neon-color-input" type="color" id="lab-color-glow" value="#00f5ff">
+                </label>
+                <label class="neon-picker-item">
+                  <span>GLOW POWER: <strong id="lab-glow-val">1.6×</strong></span>
+                  <input class="neon-range-input" type="range" id="lab-glow-intensity" min="0.6" max="2.4" step="0.05" value="1.55">
+                </label>
+              </div>
+            </div>
+            <div class="lab-section-title">3D PUCK SKINS</div>
+            <div class="lab-grid" id="lab-skins-grid"></div>
+          </div>
+
+          <!-- Tab 2: 3D Trail Effects + Trail Colours -->
+          <div id="lab-pane-trails" class="hidden">
+            <div class="lab-section-title" style="margin-top:0;">3D TRAIL EFFECTS</div>
+            <div class="lab-grid" id="lab-trail-styles-grid"></div>
+            <div class="lab-section-title">NEON TRAIL COLOURS</div>
+            <div class="lab-grid" id="lab-trails-grid"></div>
+          </div>
+
+          <!-- Tab 3: Holographic Physics Decals -->
+          <div id="lab-pane-decals" class="hidden">
+            <div class="lab-section-title" style="margin-top:0;">TOP-FACE HOLOGRAPHIC PHYSICS DECALS</div>
+            <div class="lab-grid" id="lab-decals-grid"></div>
+          </div>
+        </div>
+
+        <div class="modal-actions" style="margin-top:12px;">
+          <button class="btn btn-primary" id="btn-close-pucklab" type="button" style="min-height:44px;font-size:15px;">DONE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>
