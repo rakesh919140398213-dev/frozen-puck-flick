@@ -193,8 +193,12 @@ class YouTubePlayablesBridge {
     try {
       if (typeof ytgame !== 'undefined' && typeof ytgame.system?.onAudioEnabledChange === 'function') {
         return ytgame.system.onAudioEnabledChange((enabled) => {
+          const isEnabled = Boolean(enabled);
+          if (this.isStandaloneHostedPreview() && !this.hostAudioEventSeen && !isEnabled) {
+            return;
+          }
           this.hostAudioEventSeen = true;
-          callback(Boolean(enabled));
+          callback(isEnabled);
         });
       }
     } catch {

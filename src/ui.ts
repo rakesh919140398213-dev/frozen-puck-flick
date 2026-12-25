@@ -690,6 +690,7 @@ export class GameUI {
       this.hideResultModal();
       this.hideTournamentModal();
       this.hideHatTrickBanner();
+      this.hideToast();
       this.setReplayVisible(false);
     }
   }
@@ -719,6 +720,11 @@ export class GameUI {
   public hideHatTrickBanner(): void {
     this.hatTrickBanner.classList.remove('show');
     this.hatTrickTimer = 0;
+  }
+
+  public hideToast(): void {
+    this.toastBanner.classList.remove('show');
+    this.toastTimer = 0;
   }
 
   public tickToast(dt: number): void {
