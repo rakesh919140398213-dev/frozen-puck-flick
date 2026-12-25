@@ -1418,6 +1418,72 @@
       }
     }
 
+    /* Ultra-narrow portrait preview (e.g. Playables Test Suite 300x533 iframe) */
+    @media (max-width: 360px) {
+      .title-card {
+        width: 96vw;
+        max-height: 96dvh;
+        padding: 10px 10px;
+        border-radius: 16px;
+      }
+      .title-eyebrow {
+        font-size: 9px;
+        letter-spacing: 0.6px;
+        padding: 3px 8px;
+        margin-bottom: 4px;
+      }
+      .title-main {
+        font-size: 22px;
+        letter-spacing: 1px;
+      }
+      .title-sub {
+        font-size: 10.5px;
+        line-height: 1.25;
+        margin: 4px 0 6px;
+      }
+      .title-progress {
+        font-size: 10px;
+        padding: 3px 8px;
+        margin-bottom: 8px;
+      }
+      .title-primary-row {
+        gap: 5px;
+      }
+      .btn-primary,
+      .btn-showdown {
+        min-height: 36px;
+        font-size: 13px;
+        padding: 5px 8px;
+      }
+      .title-diff-row {
+        margin: 6px 0 7px;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .title-diff-label {
+        font-size: 10px;
+      }
+      .btn-pill {
+        min-height: 26px;
+        padding: 2px 8px;
+        font-size: 10.5px;
+      }
+      .title-mode-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+        margin-bottom: 6px;
+      }
+      .title-mode-grid .btn,
+      .title-footer-row .btn {
+        min-height: 30px;
+        padding: 3px 5px;
+        font-size: 10.5px;
+      }
+      .title-footer-row {
+        gap: 4px;
+      }
+    }
+
     /* Mobile landscape compact layout (e.g. 844x390) */
     @media (max-height: 480px) {
       .title-card {

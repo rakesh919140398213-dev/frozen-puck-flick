@@ -374,11 +374,11 @@ export class Arena3D {
     this.maxAnisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
     this.textures = createIceTextures(this.maxAnisotropy);
 
-    // Load 2:1 equirectangular arena panorama for PMREM reflections
-    await this.setupEnvironment(renderer);
-
-    // Load sculpted Blender .glb models in parallel
-    await this.loadModels();
+    // Load 2:1 equirectangular arena panorama & sculpted Blender .glb models in parallel
+    await Promise.all([
+      this.setupEnvironment(renderer),
+      this.loadModels(),
+    ]);
 
     // Shared materials
     this.initSharedMaterials();
@@ -530,7 +530,7 @@ export class Arena3D {
   private async setupEnvironment(renderer: THREE.WebGLRenderer): Promise<void> {
     const loader = new THREE.TextureLoader();
     try {
-      const envTex = await loader.loadAsync('assets/textures/arena_env.png');
+      const envTex = await loader.loadAsync('assets/textures/arena_env.jpg');
       envTex.mapping = THREE.EquirectangularReflectionMapping;
       envTex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);

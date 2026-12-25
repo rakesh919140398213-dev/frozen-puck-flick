@@ -355,19 +355,7 @@ export class FrozenPuckGame3D {
   public async boot(): Promise<void> {
     ytPlayables.installHealthHooks();
 
-    // Load save data and YouTube BCP-47 language tag in parallel (never navigator.language)
-    const [loadedSave] = await Promise.all([
-      loadSaveData(LEVELS.length),
-      ytPlayables.getLanguage(),
-    ]);
-    this.saveData = loadedSave;
-    this.lastSentBestScore = Math.max(0, Math.floor(this.saveData.arcadeBestScore || 0));
-    this.aiDifficulty = this.saveData.aiDifficulty ?? 'medium';
-    this.graphicsQuality = this.saveData.graphicsQuality ?? 'ultra';
-    audio.setMuted(Boolean(this.saveData.muted));
-    audio.setSystemAudioEnabled(ytPlayables.isAudioEnabled());
-
-    // Subscribe to YouTube Playables system events before initializing UI/audio playback
+    // Register YouTube Playables system listeners immediately (never navigator.language)
     this.unsubscribeYtAudio = ytPlayables.onAudioEnabledChange((enabled) => {
       audio.setSystemAudioEnabled(enabled);
       this.ui?.updateMuteLabel(audio.isMuted(), audio.isSystemAudioEnabled());
@@ -381,6 +369,15 @@ export class FrozenPuckGame3D {
     this.unsubscribeYtResume = ytPlayables.onResume(() => {
       this.systemPaused = false;
       this.syncSystemPauseState();
+    });
+
+    // Fetch cloud save and BCP-47 language in parallel with WebGL & 3D asset initialization
+    const savePromise = loadSaveData(LEVELS.length);
+    const langPromise = ytPlayables.getLanguage().then(() => {
+      if (this.ui) {
+        this.ui.syncSave(this.saveData, audio.isSystemAudioEnabled());
+        this.syncHud();
+      }
     });
 
     // Renderer configured for ultra-crisp 8K-grade HiDPI 3D (ACESFilmic + high-res PCF shadows)
@@ -420,9 +417,24 @@ export class FrozenPuckGame3D {
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(new OutputPass());
 
-    // Build 3D Arena & load GLB models
+    // Build 3D Arena & load GLB models in parallel with cloud save loading
     this.arena = new Arena3D(this.scene);
-    await this.arena.init(this.renderer);
+    const [loadedSave] = await Promise.all([
+      savePromise,
+      this.arena.init(this.renderer),
+    ]);
+    void langPromise;
+
+    this.saveData = loadedSave;
+    this.lastSentBestScore = Math.max(0, Math.floor(this.saveData.arcadeBestScore || 0));
+    this.aiDifficulty = this.saveData.aiDifficulty ?? 'medium';
+    this.graphicsQuality = this.saveData.graphicsQuality ?? 'ultra';
+    audio.setMuted(Boolean(this.saveData.muted));
+    audio.setSystemAudioEnabled(ytPlayables.isAudioEnabled());
+    if (this.bloomPass) {
+      this.bloomPass.enabled = this.graphicsQuality === 'ultra';
+    }
+
     this.arena.setFireworkBurstCallback((isGrand) => {
       audio.playFireworkBurst(isGrand);
     });

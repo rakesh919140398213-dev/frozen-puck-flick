@@ -98,7 +98,21 @@ class YouTubePlayablesBridge {
   private isStandaloneHostedPreview(): boolean {
     if (typeof window === 'undefined' || !window.location) return false;
     const host = window.location.hostname.toLowerCase();
-    return host.endsWith('.github.io');
+    if (!host.endsWith('.github.io')) return false;
+    // Stay strictly in Playables mode when hosted inside the official Test Suite or YouTube
+    const ref = typeof document !== 'undefined' ? (document.referrer || '').toLowerCase() : '';
+    const ancestors = window.location.ancestorOrigins
+      ? Array.from(window.location.ancestorOrigins).join(' ').toLowerCase()
+      : '';
+    const parentCtx = `${ref} ${ancestors}`;
+    if (
+      parentCtx.includes('developers.google.com') ||
+      parentCtx.includes('youtube.com') ||
+      parentCtx.includes('googleusercontent.com')
+    ) {
+      return false;
+    }
+    return true;
   }
 
   public getSdkVersion(): string {
