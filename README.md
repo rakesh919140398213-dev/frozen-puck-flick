@@ -15,6 +15,8 @@
   <img src="https://img.shields.io/badge/Three.js-0.186.1-049ef4?style=for-the-badge&logo=threedotjs&logoColor=white" alt="Three.js" />
   <img src="https://img.shields.io/badge/TypeScript-5.8-3178c6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/CSP-Playables%20Ready-10b981?style=for-the-badge" alt="CSP Ready" />
+  <img src="https://img.shields.io/badge/ZIP-1.04%20MiB-f59e0b?style=for-the-badge" alt="1.04 MiB Playables Zip" />
+  <img src="https://img.shields.io/badge/Load%20Time-3.7s-22c55e?style=for-the-badge" alt="3.7s Load Time" />
 </p>
 
 <p>
@@ -142,6 +144,19 @@ Preview every combination live on an interactive rotating 3D puck turntable with
 | `ytgame.ads.requestInterstitialAd()` | ✅ Recommended | Natural breakpoints (next stage/trickshot, between Frozen Cup rounds, post-game-over retry/rematch) with paused audio/loop &amp; fallback |
 | `ytgame.ads.requestRewardedAd(id)` | ✅ Recommended | 3 unique static IDs: `frozen-puck-extra-shots-v1` (`+2 SHOTS`), `frozen-puck-endless-revive-v1` (`+1 LIFE`), `frozen-puck-arcade-time-v1` (`+15s`) |
 
+### Official Test Suite Snapshot (`SDK 1.20261214.0100`)
+
+| Metric / Check | Status | Measured Value |
+| :--- | :---: | :--- |
+| `SDK loaded before any game code` | ✅ Pass | Verified in Test Suite |
+| `Initial bundle < 30 MiB` | ✅ Pass | `1.04 MiB` zip / `2.16 MiB` uncompressed (`0` non-JS files `> 512 KiB`) |
+| `firstFrameReady called before gameReady` | ✅ Pass | Verified in Test Suite |
+| `gameReady called` | ✅ Pass | Verified in Test Suite |
+| `gameReady called within 5 seconds` | ✅ Pass | **`3.709s`** (optimized from `21.758s`) |
+| `JS heap size < 512 MiB` | ✅ Pass | **`25.32 MiB`** |
+| `Cloud save data < 3 MiB` | 🧪 Ready | Worst-case payload: `56.4 KiB` (verified offline; triggers on first save inside iframe) |
+| `sendScore called with an integer` | 🧪 Ready | Fires on `60s Arcade` new best score (integer clamped `0..MAX_SAFE_INTEGER`) |
+
 ---
 
 ## 🏗️ Architecture
@@ -153,14 +168,14 @@ Frozen_Puck_Flick/
 ├── tsconfig.json            # Strict ES2022 TypeScript configuration
 ├── LICENSES.txt             # Third-party & asset licenses
 ├── dist/
-│   └── bundle.js            # Minified ESM production bundle (1.0 MB)
+│   └── bundle.js            # Minified ESM production bundle (1.02 MiB raw / 267 KiB zipped)
 ├── assets/
-│   ├── audio/               # bgm_rink.mp3
-│   ├── backgrounds/         # arena_surround.png, ice_surface.png
+│   ├── audio/               # bgm_rink.mp3 (481 KiB)
+│   ├── backgrounds/         # README banner & source art (omitted from Playables zip)
 │   ├── fonts/               # ChakraPetch-Bold.ttf, VarelaRound-Regular.ttf, OFL.txt
 │   ├── models/              # puck.glb, bumper.glb, goalie.glb, boss_goalie.glb
-│   ├── sprites/             # HUD & object sprites
-│   └── textures/            # arena_env.png equirectangular environment map
+│   ├── sprites/             # Source sprites (omitted from Playables zip)
+│   └── textures/            # arena_env.jpg (96 KiB runtime env map) + arena_env.png source
 ├── scripts/
 │   └── build_models.py      # Blender model generation script
 └── src/
